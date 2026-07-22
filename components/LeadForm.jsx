@@ -12,8 +12,9 @@ const INITIAL_FORM = {
 
 export default function LeadForm() {
   const [form, setForm] = useState(INITIAL_FORM);
-  const [status, setStatus] = useState("idle"); 
+  const [status, setStatus] = useState("idle"); // idle | loading | success | error | editing
   const [error, setError] = useState("");
+  const [hasSubmitted, setHasSubmitted] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -27,7 +28,7 @@ export default function LeadForm() {
 
     try {
       const res = await fetch("/api/lead", {
-        method: "POST",
+        method: hasSubmitted ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
@@ -38,12 +39,35 @@ export default function LeadForm() {
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
 
+      setForm(data.lead);
+      setHasSubmitted(true);
       setStatus("success");
-      setForm(INITIAL_FORM);
     } catch (err) {
       setStatus("error");
       setError(err.message);
     }
+  }
+
+  async function handleEditClick() {
+    setStatus("loading");
+    try {
+      const res = await fetch("/api/lead");
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Could not load your submission.");
+      }
+
+      setForm(data.lead);
+      setStatus("editing");
+    } catch (err) {
+      setStatus("error");
+      setError(err.message);
+    }
+  }
+
+  function handleCancelEdit() {
+    handleEditClick(); // re-fetch from server, discarding unsaved local changes
   }
 
   if (status === "success") {
@@ -54,18 +78,38 @@ export default function LeadForm() {
         <p className="mt-2 text-sm text-muted">
           Our team will get back to you within 1 business day.
         </p>
-        <button
-          onClick={() => setStatus("idle")}
-          className="mt-6 text-sm font-semibold text-brand hover:underline"
-        >
-          Submit another request
-        </button>
+        <div className="mt-6 flex items-center justify-center gap-4">
+          <button
+            onClick={handleEditClick}
+            className="text-sm font-semibold text-brand hover:underline"
+          >
+            Edit response
+          </button>
+          <button
+            onClick={() => {
+              setHasSubmitted(false);
+              setForm(INITIAL_FORM);
+              setStatus("idle");
+            }}
+            className="text-sm font-semibold text-muted hover:underline"
+          >
+            Submit another request
+          </button>
+        </div>
       </div>
     );
   }
 
+  const isEditing = status === "editing";
+
   return (
     <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-8 shadow-sm space-y-4">
+      {isEditing && (
+        <p className="text-xs font-semibold text-brand uppercase tracking-wide">
+          Editing your submission
+        </p>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Full Name"
@@ -115,17 +159,30 @@ export default function LeadForm() {
         />
       </div>
 
-      {status === "error" && (
-        <p className="text-sm text-red-600">{error}</p>
-      )}
+      {status === "error" && <p className="text-sm text-red-600">{error}</p>}
 
-      <button
-        type="submit"
-        disabled={status === "loading"}
-        className="w-full rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark transition-colors disabled:opacity-60"
-      >
-        {status === "loading" ? "Sending..." : "Request a Demo"}
-      </button>
+      <div className="flex gap-3">
+        <button
+          type="submit"
+          disabled={status === "loading"}
+          className="flex-1 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark transition-colors disabled:opacity-60"
+        >
+          {status === "loading"
+            ? "Saving..."
+            : isEditing
+            ? "Save Changes"
+            : "Request a Demo"}
+        </button>
+        {isEditing && (
+          <button
+            type="button"
+            onClick={handleCancelEdit}
+            className="rounded-full border border-black/10 px-6 py-3 text-sm font-semibold hover:border-brand hover:text-brand transition-colors"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 }
