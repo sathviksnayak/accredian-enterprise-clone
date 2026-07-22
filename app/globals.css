@@ -2,13 +2,13 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #10121a;
-  --brand: #5b3df5;
-  --brand-dark: #3f22d6;
-  --brand-light: #f2effe;
-  --accent: #ff7a45;
-  --muted: #6b7280;
-  --surface: #f8f8fb;
+  --foreground: #1f1608;
+  --brand: #f2661f;
+  --brand-dark: #cc4f10;
+  --brand-light: #fdf0e6;
+  --accent: #0f766e;
+  --muted: #7a6a5c;
+  --surface: #fdf8f4;
 }
 
 @theme inline {
